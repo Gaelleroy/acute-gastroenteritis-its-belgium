@@ -1,6 +1,6 @@
-Package: ageSurveillanceITS
+Package: acuteGastroenteritisITS
 Type: Analysis
-Title: Age-stratified Surveillance and ITS of Acute Gastroenteritis, Belgium 2019-2022
+Title: Acute Gastroenteritis Interrupted Time Series, Belgium 2019-2022
 Version: 0.1.0
 Depends: R (>= 4.2.0)
 Imports:
