@@ -65,7 +65,7 @@ Four models are fitted, each more honest than the previous:
 - Time-by-intervention interaction (post-intervention slope change)
 - Offset `log(covered_population)`
 
-This is what the thesis fitted. It assumes no seasonality, no
+It assumes no seasonality, no
 autocorrelation, and no province heterogeneity.
 
 **Model 2 (seasonality).** Model 1 plus Fourier terms
