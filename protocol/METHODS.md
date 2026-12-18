@@ -123,3 +123,25 @@ low-high (outlier), or non-significant.
   pathway through which the lockdown reduced observed incidence.
 - Individual-level analysis. Data are only available aggregated at
   the province-week-age-group level.
+
+## Limitations
+
+The analysis estimates the effect of the first national lockdown
+(18 March 2020) only. Belgium experienced subsequent restriction
+periods (autumn 2020, winter 2020-2021) that this specification
+does not model. Three natural extensions are deferred:
+
+- An event-study design with one step-change and slope-change term
+  per restriction episode. Burns degrees of freedom and becomes
+  under-identified once multiple events overlap seasons.
+- A continuous intervention variable drawn from the Oxford
+  COVID-19 Government Response Tracker stringency index. Produces
+  a rate-ratio per stringency-point interpretation and handles
+  phased reopenings naturally.
+- Distributed-lag specifications on the intervention indicator to
+  capture the 2 to 3 week delay between a behavioural change and
+  its appearance in primary-care consultation data.
+
+This project treats the first lockdown in isolation as a proof of
+concept for the layered ITS pipeline. Extending to multiple
+interventions is a methodological follow-up, not a correction.

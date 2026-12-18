@@ -52,6 +52,16 @@ age-grouping choice is tested with a collapsed sensitivity grouping.
    statistically distinguishable from a null spatial pattern, or
    consistent with visual noise?
 
+## Limitations
+
+The analysis estimates the effect of the first national lockdown
+only. Belgium experienced subsequent restriction periods (autumn
+2020, winter 2020-2021) that this specification does not model.
+Extensions using the Oxford COVID-19 Government Response Tracker
+stringency index, or an event-study design with one dummy per
+restriction episode, are feasible but out of scope for this proof
+of concept.
+
 ## Repository
 
 ```
