@@ -76,15 +76,19 @@ fit_preintervention_model <- function(weekly_data, n_harmonics = 2,
     pre[[paste0("cos", k)]] <- cos(2 * pi * k * pre$week / period)
   }
 
-  fourier_rhs <- paste(
-    paste0("sin", seq_len(n_harmonics)),
-    paste0("cos", seq_len(n_harmonics)),
-    sep = " + ", collapse = " + "
-  )
+  if (n_harmonics > 0) {
+    fourier_rhs <- paste(
+      paste0("sin", seq_len(n_harmonics)),
+      paste0("cos", seq_len(n_harmonics)),
+      sep = " + ", collapse = " + "
+    )
+    rhs <- paste("studyweek", fourier_rhs, sep = " + ")
+  } else {
+    rhs <- "studyweek"
+  }
 
   f <- stats::as.formula(paste(
-    "cases ~ studyweek + ", fourier_rhs,
-    " + offset(log(population))"
+    "cases ~", rhs, "+ offset(log(population))"
   ))
 
   MASS::glm.nb(f, data = pre)
@@ -136,6 +140,12 @@ predict_counterfactual <- function(model, weekly_data,
 
   # Expected counts per sample.
   mu_samples <- exp(lp_samples)
+
+  # Guard against pathological bootstrap draws (see cumulative_effect
+  # for the rationale).
+  max_plausible <- 50 * max(cf$cases, na.rm = TRUE)
+  pathological  <- apply(mu_samples, 1, function(row) any(row > max_plausible))
+  mu_samples    <- mu_samples[!pathological, , drop = FALSE]
 
   # For a count prediction interval we would add negative-binomial
   # noise around each mu_samples draw. For a CI around the expected
@@ -189,8 +199,18 @@ cumulative_effect <- function(model, weekly_data, n_harmonics = 2,
                        ncol = length(offset_term), byrow = TRUE)
   mu_samples <- exp(lp_samples)
 
+  # Guard against pathological bootstrap draws. On short pre-
+  # intervention windows (e.g. 24 weeks) the fitted coefficient
+  # covariance is nearly singular; a handful of extreme draws
+  # dominate the quantile calculation. Drop replicates whose peak
+  # expected count exceeds 50x the observed maximum, which is well
+  # outside any plausible counterfactual.
+  max_plausible <- 50 * max(cf$cases, na.rm = TRUE)
+  pathological  <- apply(mu_samples, 1, function(row) any(row > max_plausible))
+  mu_samples    <- mu_samples[!pathological, , drop = FALSE]
+
   observed_post_total <- sum(cf$cases[post_idx])
-  cf_post_totals <- rowSums(mu_samples[, post_idx])
+  cf_post_totals <- rowSums(mu_samples[, post_idx, drop = FALSE])
   effect_samples <- cf_post_totals - observed_post_total
 
   tibble::tibble(

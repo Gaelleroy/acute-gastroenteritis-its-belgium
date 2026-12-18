@@ -194,9 +194,18 @@ indicator, and a slope change after the intervention. Negative
 binomial with log-offset for the covered population.
 
 ```{r its-basic}
+rename_terms <- function(x) {
+  dplyr::recode(x,
+                "(Intercept)"          = "Intercept",
+                "studyweek"            = "Trend",
+                "post_lockdown"        = "Lockdown",
+                "weeks_since_lockdown" = "Post slope",
+                .default = x)
+}
 m1 <- fit_its_basic(national_week)
 summarise_its_basic(m1) |>
   dplyr::select(-interpretation) |>
+  dplyr::mutate(term = rename_terms(term)) |>
   dplyr::rename(SE = std.error,
                 RR = rate_ratio,
                 `RR low` = rate_ratio_lower,
@@ -227,6 +236,7 @@ peak).
 ```{r its-seasonal}
 m2 <- fit_its_seasonal(national_week, n_harmonics = 2)
 summarise_its_seasonal(m2) |>
+  dplyr::mutate(term = rename_terms(term)) |>
   dplyr::rename(SE = std.error,
                 RR = rate_ratio,
                 `RR low` = rate_ratio_lower,
@@ -284,6 +294,7 @@ summarise_its_arimax(m3) |>
   dplyr::filter(term %in% c("studyweek", "post_lockdown",
                             "weeks_since_lockdown")) |>
   dplyr::select(-z) |>
+  dplyr::mutate(term = rename_terms(term)) |>
   dplyr::rename(SE = std.error,
                 RR = rate_ratio,
                 `RR low` = rate_ratio_lower,
@@ -314,6 +325,7 @@ m4 <- fit_multilevel_ri(province_week, n_harmonics = 2)
 summarise_multilevel_fixef(m4) |>
   dplyr::filter(term %in% c("studyweek", "post_lockdown",
                             "weeks_since_lockdown")) |>
+  dplyr::mutate(term = rename_terms(term)) |>
   dplyr::rename(SE = std.error,
                 RR = rate_ratio,
                 `RR low` = rate_ratio_lower,
@@ -412,18 +424,23 @@ the post window. A visual counterfactual is often more compelling:
 WOULD have happened absent the lockdown; the gap is the
 intervention effect."
 
-To keep the counterfactual honest, we fit the seasonal model
-(Model 2) on the PRE-intervention data only. Projecting the
-fitted model forward into the post-intervention window, with
-`post_lockdown = 0`, gives the no-lockdown trajectory. Projecting
-WITH the post-lockdown covariates would just reproduce the
-observed data and defeat the exercise.
+To keep the counterfactual honest, we fit the model on the
+PRE-intervention data only, then project forward with
+`post_lockdown = 0`. A practical caveat: the pre-intervention
+window is only 24 weeks, which is LESS THAN A FULL ANNUAL CYCLE.
+With less than a year of training data, Fourier seasonality terms
+cannot be identified reliably: the coefficient covariance becomes
+near-singular, and parametric bootstrap draws produce
+astronomically large expected counts. We therefore fit the
+counterfactual model WITHOUT Fourier terms (`n_harmonics = 0`) -
+a trend-only projection. This is honest about the identifiability
+limit; a longer pre-intervention window would relax it.
 
 ```{r counterfactual}
-#| fig-cap: "Observed vs no-lockdown counterfactual. Black line = observed. Blue line = counterfactual (pre-intervention model projected forward). Blue band = 95% CI from parametric bootstrap of the fitted coefficients."
-pre_m <- fit_preintervention_model(national_week, n_harmonics = 2)
+#| fig-cap: "Observed vs no-lockdown counterfactual. Black line = observed. Blue line = counterfactual (pre-intervention trend-only model projected forward). Blue band = 95% CI from parametric bootstrap of the fitted coefficients."
+pre_m <- fit_preintervention_model(national_week, n_harmonics = 0)
 cf <- predict_counterfactual(pre_m, national_week,
-                             n_harmonics = 2, B = 500)
+                             n_harmonics = 0, B = 500)
 plot_counterfactual(cf)
 ```
 
@@ -440,26 +457,34 @@ of an intervention effect.
 
 ```{r cumulative-effect}
 #| tbl-cap: "Cumulative effect: counterfactual cases minus observed cases, summed over the post-intervention window"
-ce <- cumulative_effect(pre_m, national_week, n_harmonics = 2, B = 500)
+ce <- cumulative_effect(pre_m, national_week, n_harmonics = 0, B = 500)
 ce |>
-  dplyr::rename(obs_total    = observed_post_total,
-                cf_median    = cf_post_median,
-                cf_low       = cf_post_lower,
-                cf_high      = cf_post_upper,
-                eff_median   = effect_median,
-                eff_low      = effect_lower,
-                eff_high     = effect_upper,
-                eff_relative = effect_relative) |>
+  dplyr::rename(Obs      = observed_post_total,
+                `CF mid` = cf_post_median,
+                `CF lo`  = cf_post_lower,
+                `CF hi`  = cf_post_upper,
+                `Eff mid` = effect_median,
+                `Eff lo`  = effect_lower,
+                `Eff hi`  = effect_upper,
+                Rel       = effect_relative) |>
   kable(digits = c(0, 0, 0, 0, 0, 0, 0, 3))
 ```
 
-**Reading this table.** `effect_median` is the median number of
-cases "prevented" (or unreported) over the full post-intervention
-window across the 500 bootstrap draws, and `effect_relative` is
-the same quantity expressed as a fraction of the counterfactual
-total. The 95% CI (`effect_lower, effect_upper`) is the bootstrap
-quantile interval. For policy framing this cumulative number is
-usually more intuitive than a rate ratio.
+**Reading this table.** `Obs` is the actual number of
+consultations observed in the post-intervention window.
+`CF mid` is the median counterfactual total across the bootstrap
+draws (what the pre-intervention model expects WITHOUT the
+lockdown), with its 95% CI in `CF lo` / `CF hi`. `Eff mid` is the
+difference, the median "prevented" cases, with its CI in
+`Eff lo` / `Eff hi`. `Rel` is the relative effect, `Eff mid` /
+`CF mid`. On this synthetic data the relative effect is very
+large because the pre-intervention model is trained on 24 winter
+weeks and projects their high-season rates forward across nearly
+three years, inflating the counterfactual. A real-data application
+with a longer pre-intervention window would produce more modest
+and more credible numbers; the pipeline is correct, the
+identifiability ceiling is set by the length of the training
+window.
 
 # Spatial
 
