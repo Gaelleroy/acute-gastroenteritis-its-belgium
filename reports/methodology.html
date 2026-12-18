@@ -2371,7 +2371,7 @@ vertical-align: -.125em;
 </div>
 </div>
 </div>
-<p><strong>Reading this plot.</strong> Age heterogeneity is strong: children under 5 have incidence rates an order of magnitude above adults. This is why age standardisation matters when comparing provinces whose age pyramids differ — otherwise a province with a younger population would look “sicker” by construction.</p>
+<p><strong>Reading this plot.</strong> Age heterogeneity is strong: children under 5 have incidence rates an order of magnitude above adults. This is why age standardisation matters when comparing provinces whose age pyramids differ: otherwise a province with a younger population would look “sicker” by construction.</p>
 </section>
 <section id="standardisation" class="level1" data-number="4">
 <h1 data-number="4"><span class="header-section-number">4</span> Standardisation</h1>
@@ -2430,29 +2430,33 @@ vertical-align: -.125em;
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">select</span>(province, method, reference, age_grouping,</span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>                estimate, est_lower, est_upper) <span class="sc">|&gt;</span></span>
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">head</span>(<span class="dv">15</span>) <span class="sc">|&gt;</span></span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">digits =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="cn">NA</span>, <span class="cn">NA</span>, <span class="cn">NA</span>, <span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">2</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">rename</span>(<span class="at">bands =</span> age_grouping,</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>                <span class="at">SIR =</span> estimate,</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>                <span class="at">low =</span> est_lower,</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>                <span class="at">high =</span> est_upper) <span class="sc">|&gt;</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">digits =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="cn">NA</span>, <span class="cn">NA</span>, <span class="cn">NA</span>, <span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">2</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Provincial SIRs across reference populations and age groupings (first 15 rows)</caption>
 <colgroup>
-<col style="width: 18%">
-<col style="width: 11%">
-<col style="width: 14%">
-<col style="width: 19%">
-<col style="width: 11%">
-<col style="width: 12%">
-<col style="width: 12%">
+<col style="width: 22%">
+<col style="width: 13%">
+<col style="width: 17%">
+<col style="width: 23%">
+<col style="width: 7%">
+<col style="width: 7%">
+<col style="width: 7%">
 </colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: left;">province</th>
 <th style="text-align: left;">method</th>
 <th style="text-align: left;">reference</th>
-<th style="text-align: left;">age_grouping</th>
-<th style="text-align: right;">estimate</th>
-<th style="text-align: right;">est_lower</th>
-<th style="text-align: right;">est_upper</th>
+<th style="text-align: left;">bands</th>
+<th style="text-align: right;">SIR</th>
+<th style="text-align: right;">low</th>
+<th style="text-align: right;">high</th>
 </tr>
 </thead>
 <tbody>
@@ -2609,36 +2613,30 @@ vertical-align: -.125em;
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>m1 <span class="ot">&lt;-</span> <span class="fu">fit_its_basic</span>(national_week)</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summarise_its_basic</span>(m1) <span class="sc">|&gt;</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">digits =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="cn">NA</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">4</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">select</span>(<span class="sc">-</span>interpretation) <span class="sc">|&gt;</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">rename</span>(<span class="at">SE =</span> std.error,</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>                <span class="at">RR =</span> rate_ratio,</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>                <span class="st">`</span><span class="at">RR low</span><span class="st">`</span> <span class="ot">=</span> rate_ratio_lower,</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>                <span class="st">`</span><span class="at">RR high</span><span class="st">`</span> <span class="ot">=</span> rate_ratio_upper,</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>                <span class="at">p =</span> p.value) <span class="sc">|&gt;</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">digits =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">4</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
-<colgroup>
-<col style="width: 16%">
-<col style="width: 25%">
-<col style="width: 7%">
-<col style="width: 8%">
-<col style="width: 8%">
-<col style="width: 13%">
-<col style="width: 13%">
-<col style="width: 6%">
-</colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: left;">term</th>
-<th style="text-align: left;">interpretation</th>
 <th style="text-align: right;">estimate</th>
-<th style="text-align: right;">std.error</th>
-<th style="text-align: right;">rate_ratio</th>
-<th style="text-align: right;">rate_ratio_lower</th>
-<th style="text-align: right;">rate_ratio_upper</th>
-<th style="text-align: right;">p.value</th>
+<th style="text-align: right;">SE</th>
+<th style="text-align: right;">RR</th>
+<th style="text-align: right;">RR low</th>
+<th style="text-align: right;">RR high</th>
+<th style="text-align: right;">p</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">(Intercept)</td>
-<td style="text-align: left;">Baseline log-rate</td>
 <td style="text-align: right;">-6.302</td>
 <td style="text-align: right;">0.115</td>
 <td style="text-align: right;">0.002</td>
@@ -2648,7 +2646,6 @@ vertical-align: -.125em;
 </tr>
 <tr class="even">
 <td style="text-align: left;">studyweek</td>
-<td style="text-align: left;">Weekly trend pre-intervention</td>
 <td style="text-align: right;">0.016</td>
 <td style="text-align: right;">0.008</td>
 <td style="text-align: right;">1.016</td>
@@ -2658,7 +2655,6 @@ vertical-align: -.125em;
 </tr>
 <tr class="odd">
 <td style="text-align: left;">post_lockdown</td>
-<td style="text-align: left;">Immediate level change</td>
 <td style="text-align: right;">-1.598</td>
 <td style="text-align: right;">0.124</td>
 <td style="text-align: right;">0.202</td>
@@ -2668,7 +2664,6 @@ vertical-align: -.125em;
 </tr>
 <tr class="even">
 <td style="text-align: left;">weeks_since_lockdown</td>
-<td style="text-align: left;">Slope change post-intervention</td>
 <td style="text-align: right;">-0.015</td>
 <td style="text-align: right;">0.008</td>
 <td style="text-align: right;">0.985</td>
@@ -2690,28 +2685,24 @@ vertical-align: -.125em;
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>m2 <span class="ot">&lt;-</span> <span class="fu">fit_its_seasonal</span>(national_week, <span class="at">n_harmonics =</span> <span class="dv">2</span>)</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summarise_its_seasonal</span>(m2) <span class="sc">|&gt;</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">digits =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">4</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">rename</span>(<span class="at">SE =</span> std.error,</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>                <span class="at">RR =</span> rate_ratio,</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>                <span class="st">`</span><span class="at">RR low</span><span class="st">`</span> <span class="ot">=</span> rate_ratio_lower,</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>                <span class="st">`</span><span class="at">RR high</span><span class="st">`</span> <span class="ot">=</span> rate_ratio_upper,</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>                <span class="at">p =</span> p.value) <span class="sc">|&gt;</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">digits =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">4</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
-<colgroup>
-<col style="width: 22%">
-<col style="width: 9%">
-<col style="width: 10%">
-<col style="width: 11%">
-<col style="width: 18%">
-<col style="width: 18%">
-<col style="width: 8%">
-</colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: left;">term</th>
 <th style="text-align: right;">estimate</th>
-<th style="text-align: right;">std.error</th>
-<th style="text-align: right;">rate_ratio</th>
-<th style="text-align: right;">rate_ratio_lower</th>
-<th style="text-align: right;">rate_ratio_upper</th>
-<th style="text-align: right;">p.value</th>
+<th style="text-align: right;">SE</th>
+<th style="text-align: right;">RR</th>
+<th style="text-align: right;">RR low</th>
+<th style="text-align: right;">RR high</th>
+<th style="text-align: right;">p</th>
 </tr>
 </thead>
 <tbody>
@@ -2818,7 +2809,7 @@ vertical-align: -.125em;
 </div>
 </div>
 </div>
-<p><strong>Reading this plot.</strong> The blue line is the model’s expectation after absorbing seasonality, trend, and the intervention step + slope change. The black line is the observed series. If the blue line tracks the black line in the pre-intervention window but sits noticeably above it in the post-intervention window, the model is saying: given the pre-pandemic structure, we would have expected more cases than were actually observed — and the gap is the lockdown effect.</p>
+<p><strong>Reading this plot.</strong> The blue line is the model’s expectation after absorbing seasonality, trend, and the intervention step + slope change. The black line is the observed series. If the blue line tracks the black line in the pre-intervention window but sits noticeably above it in the post-intervention window, the model is saying: given the pre-pandemic structure, we would have expected more cases than were actually observed, and the gap is the lockdown effect.</p>
 </section>
 <section id="model-3-autocorrelation-adjustment-arimax" class="level2" data-number="5.3">
 <h2 data-number="5.3" class="anchored" data-anchor-id="model-3-autocorrelation-adjustment-arimax"><span class="header-section-number">5.3</span> Model 3: autocorrelation adjustment (ARIMAX)</h2>
@@ -2830,30 +2821,25 @@ vertical-align: -.125em;
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summarise_its_arimax</span>(m3) <span class="sc">|&gt;</span></span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">filter</span>(term <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">&quot;studyweek&quot;</span>, <span class="st">&quot;post_lockdown&quot;</span>,</span>
 <span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>                            <span class="st">&quot;weeks_since_lockdown&quot;</span>)) <span class="sc">|&gt;</span></span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">digits =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">4</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">select</span>(<span class="sc">-</span>z) <span class="sc">|&gt;</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">rename</span>(<span class="at">SE =</span> std.error,</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>                <span class="at">RR =</span> rate_ratio,</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>                <span class="st">`</span><span class="at">RR low</span><span class="st">`</span> <span class="ot">=</span> rate_ratio_lower,</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>                <span class="st">`</span><span class="at">RR high</span><span class="st">`</span> <span class="ot">=</span> rate_ratio_upper,</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>                <span class="at">p =</span> p_value) <span class="sc">|&gt;</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">digits =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">4</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
-<colgroup>
-<col style="width: 20%">
-<col style="width: 8%">
-<col style="width: 9%">
-<col style="width: 10%">
-<col style="width: 16%">
-<col style="width: 16%">
-<col style="width: 7%">
-<col style="width: 7%">
-</colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: left;">term</th>
 <th style="text-align: right;">estimate</th>
-<th style="text-align: right;">std.error</th>
-<th style="text-align: right;">rate_ratio</th>
-<th style="text-align: right;">rate_ratio_lower</th>
-<th style="text-align: right;">rate_ratio_upper</th>
-<th style="text-align: right;">z</th>
-<th style="text-align: right;">p_value</th>
+<th style="text-align: right;">SE</th>
+<th style="text-align: right;">RR</th>
+<th style="text-align: right;">RR low</th>
+<th style="text-align: right;">RR high</th>
+<th style="text-align: right;">p</th>
 </tr>
 </thead>
 <tbody>
@@ -2864,7 +2850,6 @@ vertical-align: -.125em;
 <td style="text-align: right;">0.998</td>
 <td style="text-align: right;">0.989</td>
 <td style="text-align: right;">1.006</td>
-<td style="text-align: right;">-0.495</td>
 <td style="text-align: right;">0.6209</td>
 </tr>
 <tr class="even">
@@ -2874,7 +2859,6 @@ vertical-align: -.125em;
 <td style="text-align: right;">0.332</td>
 <td style="text-align: right;">0.292</td>
 <td style="text-align: right;">0.378</td>
-<td style="text-align: right;">-16.781</td>
 <td style="text-align: right;">0.0000</td>
 </tr>
 <tr class="odd">
@@ -2884,7 +2868,6 @@ vertical-align: -.125em;
 <td style="text-align: right;">1.003</td>
 <td style="text-align: right;">0.995</td>
 <td style="text-align: right;">1.012</td>
-<td style="text-align: right;">0.726</td>
 <td style="text-align: right;">0.4680</td>
 </tr>
 </tbody>
@@ -2903,28 +2886,24 @@ vertical-align: -.125em;
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summarise_multilevel_fixef</span>(m4) <span class="sc">|&gt;</span></span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">filter</span>(term <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">&quot;studyweek&quot;</span>, <span class="st">&quot;post_lockdown&quot;</span>,</span>
 <span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>                            <span class="st">&quot;weeks_since_lockdown&quot;</span>)) <span class="sc">|&gt;</span></span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">digits =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">4</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">rename</span>(<span class="at">SE =</span> std.error,</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>                <span class="at">RR =</span> rate_ratio,</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>                <span class="st">`</span><span class="at">RR low</span><span class="st">`</span> <span class="ot">=</span> rate_ratio_lower,</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>                <span class="st">`</span><span class="at">RR high</span><span class="st">`</span> <span class="ot">=</span> rate_ratio_upper,</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>                <span class="at">p =</span> p.value) <span class="sc">|&gt;</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">digits =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">4</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
-<colgroup>
-<col style="width: 22%">
-<col style="width: 9%">
-<col style="width: 10%">
-<col style="width: 11%">
-<col style="width: 18%">
-<col style="width: 18%">
-<col style="width: 8%">
-</colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: left;">term</th>
 <th style="text-align: right;">estimate</th>
-<th style="text-align: right;">std.error</th>
-<th style="text-align: right;">rate_ratio</th>
-<th style="text-align: right;">rate_ratio_lower</th>
-<th style="text-align: right;">rate_ratio_upper</th>
-<th style="text-align: right;">p.value</th>
+<th style="text-align: right;">SE</th>
+<th style="text-align: right;">RR</th>
+<th style="text-align: right;">RR low</th>
+<th style="text-align: right;">RR high</th>
+<th style="text-align: right;">p</th>
 </tr>
 </thead>
 <tbody>
@@ -2992,7 +2971,11 @@ vertical-align: -.125em;
 <span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>                   <span class="at">rr_lower   =</span> <span class="fu">exp</span>(conf.low),</span>
 <span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>                   <span class="at">rr_upper   =</span> <span class="fu">exp</span>(conf.high))</span>
 <span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>comparison <span class="ot">&lt;-</span> dplyr<span class="sc">::</span><span class="fu">bind_rows</span>(t1, t2, t3, t4)</span>
-<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(comparison, <span class="at">digits =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>comparison <span class="sc">|&gt;</span></span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">rename</span>(<span class="at">RR =</span> rate_ratio,</span>
+<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a>                <span class="st">`</span><span class="at">RR low</span><span class="st">`</span> <span class="ot">=</span> rr_lower,</span>
+<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a>                <span class="st">`</span><span class="at">RR high</span><span class="st">`</span> <span class="ot">=</span> rr_upper) <span class="sc">|&gt;</span></span>
+<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">digits =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
@@ -3000,9 +2983,9 @@ vertical-align: -.125em;
 <thead>
 <tr class="header">
 <th style="text-align: left;">model</th>
-<th style="text-align: right;">rate_ratio</th>
-<th style="text-align: right;">rr_lower</th>
-<th style="text-align: right;">rr_upper</th>
+<th style="text-align: right;">RR</th>
+<th style="text-align: right;">RR low</th>
+<th style="text-align: right;">RR high</th>
 </tr>
 </thead>
 <tbody>
@@ -3087,36 +3070,45 @@ vertical-align: -.125em;
 </div>
 </div>
 </div>
-<p><strong>Reading this plot.</strong> In the pre-intervention window the two lines should overlap almost perfectly — the model was fit on exactly that data. After the red dashed intervention line, they should separate, with observed (black) sitting below counterfactual (blue). The width of the blue band grows as we forecast further from the training window, which is the correct uncertainty behaviour: projecting a year out is less precise than projecting a week out. If the observed line stays inside the blue band for the whole post window, we have no inferential evidence of an intervention effect.</p>
+<p><strong>Reading this plot.</strong> In the pre-intervention window the two lines should overlap almost perfectly, because the model was fit on exactly that data. After the red dashed intervention line, they should separate, with observed (black) sitting below counterfactual (blue). The width of the blue band grows as we forecast further from the training window, which is the correct uncertainty behaviour: projecting a year out is less precise than projecting a week out. If the observed line stays inside the blue band for the whole post window, we have no inferential evidence of an intervention effect.</p>
 <div class="cell" data-tbl-cap="Cumulative effect: counterfactual cases minus observed cases, summed over the post-intervention window">
 <details open class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>ce <span class="ot">&lt;-</span> <span class="fu">cumulative_effect</span>(pre_m, national_week, <span class="at">n_harmonics =</span> <span class="dv">2</span>, <span class="at">B =</span> <span class="dv">500</span>)</span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>ce <span class="sc">|&gt;</span> <span class="fu">kable</span>(<span class="at">digits =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">3</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>ce <span class="sc">|&gt;</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">rename</span>(<span class="at">obs_total    =</span> observed_post_total,</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>                <span class="at">cf_median    =</span> cf_post_median,</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>                <span class="at">cf_low       =</span> cf_post_lower,</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>                <span class="at">cf_high      =</span> cf_post_upper,</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>                <span class="at">eff_median   =</span> effect_median,</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>                <span class="at">eff_low      =</span> effect_lower,</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>                <span class="at">eff_high     =</span> effect_upper,</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>                <span class="at">eff_relative =</span> effect_relative) <span class="sc">|&gt;</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">digits =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">3</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Cumulative effect: counterfactual cases minus observed cases, summed over the post-intervention window</caption>
 <colgroup>
-<col style="width: 16%">
-<col style="width: 12%">
 <col style="width: 11%">
-<col style="width: 11%">
-<col style="width: 11%">
-<col style="width: 10%">
-<col style="width: 10%">
-<col style="width: 13%">
+<col style="width: 14%">
+<col style="width: 7%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 8%">
+<col style="width: 14%">
+<col style="width: 14%">
 </colgroup>
 <thead>
 <tr class="header">
-<th style="text-align: right;">observed_post_total</th>
-<th style="text-align: right;">cf_post_median</th>
-<th style="text-align: right;">cf_post_lower</th>
-<th style="text-align: right;">cf_post_upper</th>
-<th style="text-align: right;">effect_median</th>
-<th style="text-align: right;">effect_lower</th>
-<th style="text-align: right;">effect_upper</th>
-<th style="text-align: right;">effect_relative</th>
+<th style="text-align: right;">obs_total</th>
+<th style="text-align: right;">cf_median</th>
+<th style="text-align: right;">cf_low</th>
+<th style="text-align: right;">cf_high</th>
+<th style="text-align: right;">eff_median</th>
+<th style="text-align: right;">eff_low</th>
+<th style="text-align: right;">eff_high</th>
+<th style="text-align: right;">eff_relative</th>
 </tr>
 </thead>
 <tbody>
@@ -3171,7 +3163,7 @@ vertical-align: -.125em;
 </table>
 </div>
 </div>
-<p><strong>Reading this table.</strong> The Moran’s I statistic ranges roughly from -1 (checkerboard: neighbours differ) through 0 (spatial randomness) to +1 (clustering: neighbours are similar). With only 11 provinces, the expected value under the null of spatial randomness is <code>E[I] = -1/(n-1) ≈ -0.10</code>, not zero. A p-value above 0.05 means we cannot reject the null of spatial randomness — but this is also the regime where permutation tests have very low power. Absence of evidence is not evidence of absence.</p>
+<p><strong>Reading this table.</strong> The Moran’s I statistic ranges roughly from -1 (checkerboard: neighbours differ) through 0 (spatial randomness) to +1 (clustering: neighbours are similar). With only 11 provinces, the expected value under the null of spatial randomness is <code>E[I] = -1/(n-1) ≈ -0.10</code>, not zero. A p-value above 0.05 means we cannot reject the null of spatial randomness, but this is also the regime where permutation tests have very low power. Absence of evidence is not evidence of absence.</p>
 </section>
 <section id="local-lisa" class="level2" data-number="7.2">
 <h2 data-number="7.2" class="anchored" data-anchor-id="local-lisa"><span class="header-section-number">7.2</span> Local LISA</h2>
@@ -3180,7 +3172,10 @@ vertical-align: -.125em;
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>spatial<span class="sc">$</span>local <span class="sc">|&gt;</span></span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">arrange</span>(p_value) <span class="sc">|&gt;</span></span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">digits =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">4</span>, <span class="dv">4</span>, <span class="cn">NA</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">rename</span>(<span class="at">SIR =</span> estimate,</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>                <span class="at">I =</span> local_I,</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>                <span class="at">p =</span> p_value) <span class="sc">|&gt;</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">digits =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">4</span>, <span class="dv">4</span>, <span class="cn">NA</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
@@ -3188,10 +3183,10 @@ vertical-align: -.125em;
 <thead>
 <tr class="header">
 <th style="text-align: left;">province</th>
-<th style="text-align: right;">estimate</th>
-<th style="text-align: right;">local_I</th>
+<th style="text-align: right;">SIR</th>
+<th style="text-align: right;">I</th>
 <th style="text-align: right;">lag</th>
-<th style="text-align: right;">p_value</th>
+<th style="text-align: right;">p</th>
 <th style="text-align: left;">cluster</th>
 </tr>
 </thead>
@@ -3288,7 +3283,7 @@ vertical-align: -.125em;
 </table>
 </div>
 </div>
-<p><strong>Reading this table.</strong> Each row is a province’s local I statistic, the spatial lag of its SIR, a permutation p-value, and a cluster label. <code>high-high</code> means the province is above the national mean AND its neighbours average above the mean — a hotspot. <code>low-low</code> is the opposite, a coldspot. <code>high-low</code> and <code>low-high</code> are spatial outliers (one province dissenting from its neighbourhood). <code>ns</code> means the p-value did not clear 0.05.</p>
+<p><strong>Reading this table.</strong> Each row is a province’s local I statistic, the spatial lag of its SIR, a permutation p-value, and a cluster label. <code>high-high</code> means the province is above the national mean AND its neighbours average above the mean, a hotspot. <code>low-low</code> is the opposite, a coldspot. <code>high-low</code> and <code>low-high</code> are spatial outliers (one province dissenting from its neighbourhood). <code>ns</code> means the p-value did not clear 0.05.</p>
 </section>
 <section id="province-maps" class="level2" data-number="7.3">
 <h2 data-number="7.3" class="anchored" data-anchor-id="province-maps"><span class="header-section-number">7.3</span> Province maps</h2>

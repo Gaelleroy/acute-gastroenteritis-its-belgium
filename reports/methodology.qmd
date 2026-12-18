@@ -117,7 +117,7 @@ plot_weekly_incidence_by_age(panel)
 **Reading this plot.** Age heterogeneity is strong: children under
 5 have incidence rates an order of magnitude above adults. This is
 why age standardisation matters when comparing provinces whose age
-pyramids differ — otherwise a province with a younger population
+pyramids differ: otherwise a province with a younger population
 would look "sicker" by construction.
 
 # Standardisation
@@ -164,6 +164,10 @@ sir_grid |>
   dplyr::select(province, method, reference, age_grouping,
                 estimate, est_lower, est_upper) |>
   head(15) |>
+  dplyr::rename(bands = age_grouping,
+                SIR = estimate,
+                low = est_lower,
+                high = est_upper) |>
   kable(digits = c(NA, NA, NA, NA, 2, 2, 2))
 ```
 
@@ -192,7 +196,13 @@ binomial with log-offset for the covered population.
 ```{r its-basic}
 m1 <- fit_its_basic(national_week)
 summarise_its_basic(m1) |>
-  kable(digits = c(NA, NA, 3, 3, 3, 3, 3, 4))
+  dplyr::select(-interpretation) |>
+  dplyr::rename(SE = std.error,
+                RR = rate_ratio,
+                `RR low` = rate_ratio_lower,
+                `RR high` = rate_ratio_upper,
+                p = p.value) |>
+  kable(digits = c(NA, 3, 3, 3, 3, 3, 4))
 ```
 
 **Reading this table.** `rate_ratio` for `post_lockdown` is the
@@ -217,6 +227,11 @@ peak).
 ```{r its-seasonal}
 m2 <- fit_its_seasonal(national_week, n_harmonics = 2)
 summarise_its_seasonal(m2) |>
+  dplyr::rename(SE = std.error,
+                RR = rate_ratio,
+                `RR low` = rate_ratio_lower,
+                `RR high` = rate_ratio_upper,
+                p = p.value) |>
   kable(digits = c(NA, 3, 3, 3, 3, 3, 4))
 ```
 
@@ -250,7 +265,7 @@ slope change. The black line is the observed series. If the blue
 line tracks the black line in the pre-intervention window but
 sits noticeably above it in the post-intervention window, the
 model is saying: given the pre-pandemic structure, we would have
-expected more cases than were actually observed — and the gap is
+expected more cases than were actually observed, and the gap is
 the lockdown effect.
 
 ## Model 3: autocorrelation adjustment (ARIMAX)
@@ -268,7 +283,13 @@ m3 <- fit_its_arimax(national_week, n_harmonics = 2)
 summarise_its_arimax(m3) |>
   dplyr::filter(term %in% c("studyweek", "post_lockdown",
                             "weeks_since_lockdown")) |>
-  kable(digits = c(NA, 3, 3, 3, 3, 3, 3, 4))
+  dplyr::select(-z) |>
+  dplyr::rename(SE = std.error,
+                RR = rate_ratio,
+                `RR low` = rate_ratio_lower,
+                `RR high` = rate_ratio_upper,
+                p = p_value) |>
+  kable(digits = c(NA, 3, 3, 3, 3, 3, 4))
 ```
 
 **Reading this table.** The point estimates should look similar
@@ -293,6 +314,11 @@ m4 <- fit_multilevel_ri(province_week, n_harmonics = 2)
 summarise_multilevel_fixef(m4) |>
   dplyr::filter(term %in% c("studyweek", "post_lockdown",
                             "weeks_since_lockdown")) |>
+  dplyr::rename(SE = std.error,
+                RR = rate_ratio,
+                `RR low` = rate_ratio_lower,
+                `RR high` = rate_ratio_upper,
+                p = p.value) |>
   kable(digits = c(NA, 3, 3, 3, 3, 3, 4))
 ```
 
@@ -338,7 +364,11 @@ t4 <- broom.mixed::tidy(m4, effects = "fixed", conf.int = TRUE) |>
                    rr_lower   = exp(conf.low),
                    rr_upper   = exp(conf.high))
 comparison <- dplyr::bind_rows(t1, t2, t3, t4)
-kable(comparison, digits = c(NA, 3, 3, 3))
+comparison |>
+  dplyr::rename(RR = rate_ratio,
+                `RR low` = rr_lower,
+                `RR high` = rr_upper) |>
+  kable(digits = c(NA, 3, 3, 3))
 ```
 
 ```{r model-progression-plot}
@@ -398,7 +428,7 @@ plot_counterfactual(cf)
 ```
 
 **Reading this plot.** In the pre-intervention window the two
-lines should overlap almost perfectly — the model was fit on
+lines should overlap almost perfectly, because the model was fit on
 exactly that data. After the red dashed intervention line, they
 should separate, with observed (black) sitting below
 counterfactual (blue). The width of the blue band grows as we
@@ -411,7 +441,16 @@ of an intervention effect.
 ```{r cumulative-effect}
 #| tbl-cap: "Cumulative effect: counterfactual cases minus observed cases, summed over the post-intervention window"
 ce <- cumulative_effect(pre_m, national_week, n_harmonics = 2, B = 500)
-ce |> kable(digits = c(0, 0, 0, 0, 0, 0, 0, 3))
+ce |>
+  dplyr::rename(obs_total    = observed_post_total,
+                cf_median    = cf_post_median,
+                cf_low       = cf_post_lower,
+                cf_high      = cf_post_upper,
+                eff_median   = effect_median,
+                eff_low      = effect_lower,
+                eff_high     = effect_upper,
+                eff_relative = effect_relative) |>
+  kable(digits = c(0, 0, 0, 0, 0, 0, 0, 3))
 ```
 
 **Reading this table.** `effect_median` is the median number of
@@ -445,7 +484,7 @@ from -1 (checkerboard: neighbours differ) through 0 (spatial
 randomness) to +1 (clustering: neighbours are similar). With only
 11 provinces, the expected value under the null of spatial
 randomness is `E[I] = -1/(n-1) ≈ -0.10`, not zero. A p-value above
-0.05 means we cannot reject the null of spatial randomness — but
+0.05 means we cannot reject the null of spatial randomness, but
 this is also the regime where permutation tests have very low
 power. Absence of evidence is not evidence of absence.
 
@@ -455,13 +494,16 @@ power. Absence of evidence is not evidence of absence.
 #| tbl-cap: "LISA classification per province"
 spatial$local |>
   dplyr::arrange(p_value) |>
+  dplyr::rename(SIR = estimate,
+                I = local_I,
+                p = p_value) |>
   kable(digits = c(NA, 3, 4, 4, 4, NA))
 ```
 
 **Reading this table.** Each row is a province's local I
 statistic, the spatial lag of its SIR, a permutation p-value, and
 a cluster label. `high-high` means the province is above the
-national mean AND its neighbours average above the mean — a
+national mean AND its neighbours average above the mean, a
 hotspot. `low-low` is the opposite, a coldspot. `high-low` and
 `low-high` are spatial outliers (one province dissenting from its
 neighbourhood). `ns` means the p-value did not clear 0.05.
