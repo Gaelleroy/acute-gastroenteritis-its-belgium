@@ -1,6 +1,6 @@
 # 03_descriptive.R
 #
-# Descriptive summaries that match (and extend) the thesis structure.
+# Descriptive summaries for the weekly surveillance panel.
 #
 # Teaching note. There are three kinds of descriptives in an
 # epidemiological study, and reviewers want to see all three:
@@ -11,13 +11,13 @@
 #      defensible.
 #
 #   2. Stratified summaries. Tables of outcome by stratification
-#      variables (age, province, year). The thesis Tables 1 to 3.
+#      variables (age, province, year).
 #
-#   3. Temporal signal visualisation. The thesis Figure 3 is the
-#      prototype: weekly incidence plotted over time, annotated with
-#      intervention markers. This is the single most important
-#      diagnostic plot before any model is fitted. If you cannot see
-#      the signal in the time series, no model will create one.
+#   3. Temporal signal visualisation: weekly incidence plotted over
+#      time, annotated with intervention markers. This is the single
+#      most important diagnostic plot before any model is fitted. If
+#      you cannot see the signal in the time series, no model will
+#      create one.
 
 suppressPackageStartupMessages({
   library(dplyr)
@@ -26,8 +26,7 @@ suppressPackageStartupMessages({
   library(knitr)
 })
 
-# Table 1-equivalent: number of cases and incidence per year, overall
-# and by age group. Replicates the thesis Tables 1 and 2 jointly.
+# Cases and incidence per year, overall and by age group.
 table1_cases_by_year_age <- function(panel) {
   panel |>
     dplyr::group_by(.data$year, .data$age) |>
@@ -39,7 +38,7 @@ table1_cases_by_year_age <- function(panel) {
     )
 }
 
-# Table 2-equivalent: cases per province per year.
+# Cases per province per year.
 table2_cases_by_province_year <- function(panel) {
   panel |>
     dplyr::group_by(.data$year, .data$province) |>
@@ -52,7 +51,7 @@ table2_cases_by_province_year <- function(panel) {
 }
 
 # Proportions of hospitalisation, coproculture, antibiotics per age.
-# These are the "severity indicators" shown as thesis Figures 4 to 6.
+# Interpreted as severity indicators.
 proportions_by_age <- function(panel) {
   panel |>
     dplyr::group_by(.data$age) |>

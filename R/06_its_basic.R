@@ -1,6 +1,6 @@
 # 06_its_basic.R
 #
-# Baseline interrupted time series: the model the thesis fitted.
+# Baseline interrupted time series specification.
 #
 # ===================================================================
 # What is an interrupted time series?
@@ -45,8 +45,9 @@
 # Why this script is called "basic"
 # ===================================================================
 #
-# It replicates the thesis exactly. It is the correct starting point
-# but it makes three assumptions that we will progressively relax:
+# This is the minimal viable ITS specification: the correct starting
+# point, but it makes three assumptions that we will progressively
+# relax:
 #
 #   1. No seasonality. Acute gastroenteritis is highly seasonal
 #      (winter peak). If we do not model seasonality, the fitted
@@ -83,7 +84,7 @@ suppressPackageStartupMessages({
 #
 # Can be fit on national (collapse_to_national_week) or provincial
 # (collapse_to_province_week) data; by default we fit on the national
-# series which is the thesis primary analysis.
+# series.
 
 fit_its_basic <- function(weekly_data) {
   stopifnot(all(c("studyweek", "post_lockdown", "weeks_since_lockdown",

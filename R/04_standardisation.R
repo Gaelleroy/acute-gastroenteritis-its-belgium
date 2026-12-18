@@ -68,7 +68,7 @@
 # ===================================================================
 #
 #   reference_pooled      age-specific rates pooled across 2019 to 2022
-#                         (internal reference; replicates the thesis)
+#                         (internal reference)
 #   reference_prepandemic age-specific rates from 2019 only
 #                         (natural pandemic-impact interpretation)
 #   reference_esp2013     European Standard Population 2013, aggregated
@@ -259,7 +259,7 @@ bootstrap_sir <- function(panel, reference_rates, B = 1000,
 # Sensitivity: alternative age grouping
 # -------------------------------------------------------------------
 #
-# The thesis grouping is `<1, 1-4, 5-14, 15-19, 20-64, 65-84, >=85`.
+# The primary grouping is `<1, 1-4, 5-14, 15-19, 20-64, 65-84, >=85`.
 # A common alternative collapses to `0-4, 5-19, 20-64, 65-84, >=85`.
 # The function recodes age bands; every downstream standardisation
 # function already works on the resulting grouping.
@@ -304,7 +304,7 @@ collapse_age_grouping <- function(panel) {
 run_full_standardisation_grid <- function(panel, B = 500) {
   # Panels in each age grouping
   panels <- list(
-    thesis_bands    = panel,
+    primary_bands    = panel,
     collapsed_bands = collapse_age_grouping(panel)
   )
 
@@ -335,11 +335,11 @@ run_full_standardisation_grid <- function(panel, B = 500) {
     })
 
   # Direct standardisation against ESP2013 (only valid if the panel
-  # age bands can be mapped to ESP). We do thesis bands only; the
+  # age bands can be mapped to ESP). We do primary bands only; the
   # collapsed bands could be added analogously.
   esp_pop <- build_reference_esp2013_population()
   direct_est <- compute_direct_sir(panel, esp_pop) |>
-    dplyr::mutate(age_grouping = "thesis_bands",
+    dplyr::mutate(age_grouping = "primary_bands",
                   reference = "esp2013",
                   method = "direct") |>
     dplyr::rename(estimate = direct_rate_per_100k) |>

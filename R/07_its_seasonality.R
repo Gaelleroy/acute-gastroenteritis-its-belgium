@@ -13,10 +13,10 @@
 # respiratory virus co-circulation), trough in late summer.
 #
 # If the pre-intervention window spans different weeks of the year
-# than the post-intervention window (and it does: the thesis has
-# ~24 pre-intervention weeks that cover Oct-Mar, versus ~146 post
-# weeks that cover all seasons), the fitted "pre-intervention
-# trend" is biased by uneven season coverage.
+# than the post-intervention window (and it does here: ~24 pre-
+# intervention weeks covering Oct-Mar, versus ~146 post weeks
+# covering all seasons), the fitted "pre-intervention trend" is
+# biased by uneven season coverage.
 #
 # Concretely: if your pre-period is mostly winter weeks and your
 # post-period is mostly non-winter weeks, the model will blame the

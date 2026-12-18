@@ -115,7 +115,7 @@ ISOweek_to_date <- function(year, week) {
 }
 
 # Aggregate across age groups to the week-province level.
-# Useful for the national ITS which is the thesis primary analysis.
+# Used by the province-level and national ITS.
 collapse_to_province_week <- function(panel) {
   panel |>
     dplyr::group_by(.data$studyweek, .data$year, .data$week, .data$date,

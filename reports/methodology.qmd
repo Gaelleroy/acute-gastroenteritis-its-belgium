@@ -214,15 +214,15 @@ summarise_its_basic(m1) |>
   kable(digits = c(NA, 3, 3, 3, 3, 3, 4))
 ```
 
-**Reading this table.** `rate_ratio` for `post_lockdown` is the
+**Reading this table.** The `Lockdown` rate ratio is the
 immediate level change at the intervention: below 1 means an
-immediate drop, above 1 an immediate rise. `weeks_since_lockdown`
-is the slope CHANGE after the intervention, not the post slope
-itself (the post slope is `studyweek + weeks_since_lockdown`).
-This is the thesis-style specification: easy to communicate, but
-it assumes no seasonality, no autocorrelation, and no between-
-province heterogeneity, all of which are implausible for weekly
-infection counts.
+immediate drop, above 1 an immediate rise. `Post slope` is the
+CHANGE in slope after the intervention, not the post slope
+itself (the post slope is `Trend + Post slope`). This baseline
+specification is easy to communicate, but it assumes no
+seasonality, no autocorrelation, and no between-province
+heterogeneity, all of which are implausible for weekly infection
+counts.
 
 ## Model 2: add seasonality
 
@@ -499,7 +499,7 @@ regional story.
 sir_primary <- sir_grid |>
   dplyr::filter(method == "indirect",
                 reference == "pooled",
-                age_grouping == "thesis_bands")
+                age_grouping == "primary_bands")
 spatial <- run_spatial_analysis(sir_primary, nsim = 499)
 spatial$global |> kable(digits = c(3, 3, 3))
 ```

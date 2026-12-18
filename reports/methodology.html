@@ -2684,7 +2684,7 @@ vertical-align: -.125em;
 </table>
 </div>
 </div>
-<p><strong>Reading this table.</strong> <code>rate_ratio</code> for <code>post_lockdown</code> is the immediate level change at the intervention: below 1 means an immediate drop, above 1 an immediate rise. <code>weeks_since_lockdown</code> is the slope CHANGE after the intervention, not the post slope itself (the post slope is <code>studyweek + weeks_since_lockdown</code>). This is the thesis-style specification: easy to communicate, but it assumes no seasonality, no autocorrelation, and no between- province heterogeneity, all of which are implausible for weekly infection counts.</p>
+<p><strong>Reading this table.</strong> The <code>Lockdown</code> rate ratio is the immediate level change at the intervention: below 1 means an immediate drop, above 1 an immediate rise. <code>Post slope</code> is the CHANGE in slope after the intervention, not the post slope itself (the post slope is <code>Trend + Post slope</code>). This baseline specification is easy to communicate, but it assumes no seasonality, no autocorrelation, and no between-province heterogeneity, all of which are implausible for weekly infection counts.</p>
 </section>
 <section id="model-2-add-seasonality" class="level2" data-number="5.2">
 <h2 data-number="5.2" class="anchored" data-anchor-id="model-2-add-seasonality"><span class="header-section-number">5.2</span> Model 2: add seasonality</h2>
@@ -3141,7 +3141,7 @@ vertical-align: -.125em;
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>sir_primary <span class="ot">&lt;-</span> sir_grid <span class="sc">|&gt;</span></span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">filter</span>(method <span class="sc">==</span> <span class="st">&quot;indirect&quot;</span>,</span>
 <span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>                reference <span class="sc">==</span> <span class="st">&quot;pooled&quot;</span>,</span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>                age_grouping <span class="sc">==</span> <span class="st">&quot;thesis_bands&quot;</span>)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>                age_grouping <span class="sc">==</span> <span class="st">&quot;primary_bands&quot;</span>)</span>
 <span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>spatial <span class="ot">&lt;-</span> <span class="fu">run_spatial_analysis</span>(sir_primary, <span class="at">nsim =</span> <span class="dv">499</span>)</span>
 <span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>spatial<span class="sc">$</span>global <span class="sc">|&gt;</span> <span class="fu">kable</span>(<span class="at">digits =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
