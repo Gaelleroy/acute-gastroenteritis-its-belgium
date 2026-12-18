@@ -50,7 +50,25 @@ load_panel <- function(path = default_panel_path()) {
          "\nRun R/01_generate_synthetic.R first.")
   }
 
-  readr::read_csv(path, show_col_types = FALSE) |>
+  raw <- readr::read_csv(path, show_col_types = FALSE)
+
+  # The generator emits the calendar-year column as `season` for
+  # historical reasons. Normalise to `year` here so the rest of the
+  # pipeline can speak a single vocabulary.
+  if ("season" %in% names(raw) && !"year" %in% names(raw)) {
+    raw <- dplyr::rename(raw, year = "season")
+  }
+
+  # studyweek is already 1..170 in the synthetic file. If a real
+  # file lacks it, derive it from (year, week) ordering before the
+  # mutate pipeline.
+  if (!"studyweek" %in% names(raw)) {
+    raw$studyweek <- dplyr::dense_rank(
+      paste0(raw$year, sprintf("%02d", raw$week))
+    )
+  }
+
+  raw |>
     dplyr::mutate(
       # Enforce ordered factor for age so plots and tables sort nicely.
       age = factor(.data$age, levels = AGE_LEVELS, labels = AGE_LABELS),
@@ -59,14 +77,6 @@ load_panel <- function(path = default_panel_path()) {
       province = factor(.data$province),
       region   = factor(.data$region, levels = c("V", "W", "B"),
                         labels = c("Flanders", "Wallonia", "Brussels")),
-
-      # studyweek is already 1..170 in the synthetic file. If a real
-      # file lacks it, derive it from (year, week) ordering.
-      studyweek = if ("studyweek" %in% names(.data)) {
-        .data$studyweek
-      } else {
-        dplyr::dense_rank(paste0(.data$year, sprintf("%02d", .data$week)))
-      },
 
       # Binary intervention indicator for the first lockdown.
       post_lockdown = dplyr::if_else(

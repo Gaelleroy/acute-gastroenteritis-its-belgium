@@ -70,13 +70,13 @@ R/02_load_and_tidy.R        read CSV, long format, derived variables
 R/03_descriptive.R          Tables 1 to 3, Figures 1 to 3
 R/04_standardisation.R      direct + 3 indirect SIRs + bootstrap CIs
 R/05_spatial.R              global Moran's I and local LISA on provincial SIRs
-R/06_its_basic.R            baseline negative binomial ITS (replication)
+R/05b_maps.R                Belgium province shapefile + choropleth / LISA map helpers
+R/06_its_basic.R            baseline negative binomial ITS
 R/07_its_seasonality.R      adds Fourier terms (seasonality control)
 R/08_its_arimax.R           adds autocorrelation adjustment via ARIMAX
 R/09_multilevel.R           hierarchical negative binomial with province random effects
 R/10_counterfactual.R       pre-intervention fit forecast with prediction bands
-reports/methodology.qmd     English Quarto report of the full analysis
-reports/baseline_vs_upgrade.qmd   side-by-side of baseline ITS and the four upgrades
+reports/methodology.qmd     Quarto report of the full analysis (HTML + PDF)
 protocol/METHODS.md         pre-specified analysis plan and methodological notes
 tests/testthat/             data-integrity and function-contract tests
 data/synthetic/             synthetic data (committed)

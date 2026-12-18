@@ -28,3 +28,5 @@ figures/*.pdf
 
 .DS_Store
 Thumbs.db
+
+**/*.quarto_ipynb

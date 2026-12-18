@@ -73,21 +73,21 @@ suppressPackageStartupMessages({
 # provinces + Brussels. Each entry lists provinces that share any
 # boundary segment with the key.
 BELGIUM_NEIGHBOURS <- list(
-  "West-Vlaanderen" = c("Oost-Vlaanderen", "Hainaut"),
-  "Oost-Vlaanderen" = c("West-Vlaanderen", "Antwerpen", "Vlaams-Brabant",
-                        "Hainaut"),
-  "Antwerpen"       = c("Oost-Vlaanderen", "Vlaams-Brabant", "Limburg"),
-  "Vlaams-Brabant"  = c("Oost-Vlaanderen", "Antwerpen", "Limburg",
-                        "Brussels", "Brabant-Wallon", "Liege"),
-  "Limburg"         = c("Antwerpen", "Vlaams-Brabant", "Liege"),
-  "Brussels"        = c("Vlaams-Brabant"),
-  "Brabant-Wallon"  = c("Vlaams-Brabant", "Hainaut", "Namur", "Liege"),
-  "Hainaut"         = c("West-Vlaanderen", "Oost-Vlaanderen",
-                        "Brabant-Wallon", "Namur"),
-  "Namur"           = c("Hainaut", "Brabant-Wallon", "Liege", "Luxembourg"),
-  "Liege"           = c("Vlaams-Brabant", "Limburg", "Brabant-Wallon",
-                        "Namur", "Luxembourg"),
-  "Luxembourg"      = c("Namur", "Liege")
+  "WestVlaanderen" = c("OostVlaanderen", "Hainaut"),
+  "OostVlaanderen" = c("WestVlaanderen", "Antwerpen", "VlaamsBrabant",
+                       "Hainaut"),
+  "Antwerpen"      = c("OostVlaanderen", "VlaamsBrabant", "Limburg"),
+  "VlaamsBrabant"  = c("OostVlaanderen", "Antwerpen", "Limburg",
+                       "Brussels", "BrabantWallon", "Liege"),
+  "Limburg"        = c("Antwerpen", "VlaamsBrabant", "Liege"),
+  "Brussels"       = c("VlaamsBrabant"),
+  "BrabantWallon"  = c("VlaamsBrabant", "Hainaut", "Namur", "Liege"),
+  "Hainaut"        = c("WestVlaanderen", "OostVlaanderen",
+                       "BrabantWallon", "Namur"),
+  "Namur"          = c("Hainaut", "BrabantWallon", "Liege", "Luxembourg"),
+  "Liege"          = c("VlaamsBrabant", "Limburg", "BrabantWallon",
+                       "Namur", "Luxembourg"),
+  "Luxembourg"     = c("Namur", "Liege")
 )
 
 # Build a row-normalised adjacency matrix from the neighbour list.

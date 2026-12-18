@@ -18,14 +18,13 @@ Imports:
     forecast,
     glmmTMB,
     mvtnorm,
-    here,
-    testthat
+    testthat,
+    sf,
+    rnaturalearth,
+    rnaturalearthdata
 Suggests:
     renv,
-    quarto,
-    sf,
-    spdep,
-    tmap
+    quarto
 Description: Analysis pipeline for an age-stratified weekly surveillance panel
     of acute gastroenteritis in Belgium with an interrupted time-series
     evaluation of the first COVID-19 lockdown. Includes direct and indirect

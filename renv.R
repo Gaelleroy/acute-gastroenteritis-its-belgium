@@ -20,16 +20,26 @@ required_packages <- c(
   "ggplot2", "knitr",
   "MASS", "broom", "broom.mixed",
   "forecast", "glmmTMB",
-  "mvtnorm", "here", "testthat"
+  "mvtnorm", "testthat",
+  "sf", "rnaturalearth", "rnaturalearthdata"
 )
 
-install_missing <- function(pkgs) {
+# rnaturalearthhires is required to get sub-national (province)
+# polygons from ne_states(). It is not on CRAN; install it from the
+# rOpenSci R-universe once:
+#
+#   install.packages("rnaturalearthhires",
+#                    repos = "https://ropensci.r-universe.dev",
+#                    type  = "source")
+
+install_missing <- function(pkgs,
+                            repos = "https://cloud.r-project.org") {
   not_installed <- pkgs[!vapply(pkgs,
                                 requireNamespace,
                                 logical(1),
                                 quietly = TRUE)]
   if (length(not_installed) > 0) {
-    install.packages(not_installed)
+    install.packages(not_installed, repos = repos)
   }
 }
 

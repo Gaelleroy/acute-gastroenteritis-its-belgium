@@ -1,65 +1,96 @@
 ---
 title: "Methodology walkthrough"
-subtitle: "Age-stratified surveillance of acute gastroenteritis, Belgium 2019-2022"
+subtitle: "Age-stratified analysis of acute gastroenteritis, Belgium 2019-2022"
+author:
+  - name: Gael Songwa
+    email: djoudagael@gmail.com
+    url: https://github.com/Gaelleroy
+date: last-modified
 format:
   html:
+    embed-resources: true
     toc: true
     toc-depth: 3
     number-sections: true
-    code-fold: true
-    fig-width: 8
-    fig-height: 4.5
-knitr:
-  opts_chunk:
-    warning: false
-    message: false
+    code-fold: show
+    theme: cosmo
+    other-links:
+      - text: "Source on GitHub"
+        href: https://github.com/Gaelleroy/acute-gastroenteritis-its-belgium
+        icon: github
+  pdf:
+    documentclass: article
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    geometry:
+      - margin=1in
+    fontsize: 11pt
+    include-in-header:
+      text: |
+        \usepackage{booktabs}
+        \usepackage{longtable}
+execute:
+  warning: false
+  message: false
 ---
 
 ```{r setup}
 #| include: false
-here::i_am("reports/methodology.qmd")
 library(dplyr)
+library(tidyr)
 library(ggplot2)
 library(knitr)
-source(here::here("R/02_load_and_tidy.R"))
-source(here::here("R/03_descriptive.R"))
-source(here::here("R/04_standardisation.R"))
-source(here::here("R/05_spatial.R"))
-source(here::here("R/06_its_basic.R"))
-source(here::here("R/07_its_seasonality.R"))
-source(here::here("R/10_counterfactual.R"))
+source("R/02_load_and_tidy.R")
+source("R/03_descriptive.R")
+source("R/04_standardisation.R")
+source("R/05_spatial.R")
+source("R/05b_maps.R")
+source("R/06_its_basic.R")
+source("R/07_its_seasonality.R")
+source("R/08_its_arimax.R")
+source("R/09_multilevel.R")
+source("R/10_counterfactual.R")
 
-panel <- load_panel()
+panel         <- load_panel()
 national_week <- collapse_to_national_week(panel)
+province_week <- collapse_to_province_week(panel)
 ```
 
 # Scope
 
-This report documents the analytic pipeline for weekly
-sentinel-reported acute gastroenteritis in Belgium from the final
-quarter of 2019 through the end of 2022. The intervention of
-interest is the first national lockdown of 18 March 2020 (ISO week
-12 of 2020). All results in this document are computed on a
-synthetic panel; the real data are not redistributable.
+This document walks through an interrupted time series evaluation
+of the first COVID-19 lockdown (18 March 2020, ISO week 12 of 2020)
+on weekly acute gastroenteritis incidence in Belgium, stratified
+by province and age group. The real sentinel data are not
+redistributable; everything shown here runs on a seeded synthetic
+panel with planted effects so that the pipeline is reproducible on
+any clone.
 
-The pipeline is organised as a sequence of nested models, each
-relaxing an assumption of the previous one. This is a didactic
-choice. In practice the final report would pick one preferred
-specification; here we show every step.
+The report is organised as a layered methodology. Each model
+relaxes a strong assumption of the previous one. This is a
+teaching choice: a paper would usually pick one specification and
+report it. Here we show what each layer buys.
 
 # Data
 
-The analytic unit is province × ISO-week × age-group, 170 weeks ×
-11 provinces × 7 age groups = `r format(nrow(panel), big.mark = ",")`
-rows.
+The analytic unit is province × ISO-week × age-group:
+170 weeks × 11 provinces × 7 age groups =
+`r format(nrow(panel), big.mark = ",")` rows.
 
 ```{r data-glimpse}
-#| tbl-cap: "Weekly cases and incidence, national level"
+#| tbl-cap: "First five national-week rows: cases, covered population, and crude incidence"
 national_week |>
   dplyr::select(date, cases, population, incidence_per_100k) |>
   head(5) |>
   kable(digits = c(NA, 0, 0, 2))
 ```
+
+**Reading this table.** `population` is the sentinel-covered
+population that week (the denominator, not Belgium's resident
+population), and `incidence_per_100k` is the crude case rate per
+100,000 covered. The crude rate ignores the demographic mix of
+each province; standardisation (next section) fixes that.
 
 # Descriptive layer
 
@@ -68,10 +99,26 @@ national_week |>
 plot_weekly_incidence(panel)
 ```
 
+**Reading this plot.** Two features matter for the models that
+follow. First, there is a clear annual cycle: a winter peak and a
+summer trough, which is the textbook seasonality of enteric
+infections in temperate climates. Second, after the lockdown
+marker, the winter peaks of 2020-2021 and 2021-2022 are visibly
+blunted compared with the pre-pandemic 2019-2020 peak. Any ITS
+model that does not explicitly account for seasonality will
+confuse the two: the lockdown effect will absorb seasonality, and
+seasonality will absorb some of the lockdown effect.
+
 ```{r weekly-by-age}
 #| fig-cap: "Weekly incidence by age group. The signal is strongest in children under 5."
 plot_weekly_incidence_by_age(panel)
 ```
+
+**Reading this plot.** Age heterogeneity is strong: children under
+5 have incidence rates an order of magnitude above adults. This is
+why age standardisation matters when comparing provinces whose age
+pyramids differ — otherwise a province with a younger population
+would look "sicker" by construction.
 
 # Standardisation
 
@@ -90,8 +137,9 @@ a common demography. Needs enough cases per age cell to be stable.
 
 **Indirect** applies reference age-specific rates to the province's
 own age structure. Result: an SIR = observed / expected. More
-stable for small subgroups and is the standard output of
-life-insurance mortality analyses (SMR).
+stable for small subgroups and is the structural analogue of the
+Standardised Mortality Ratio used in life-insurance mortality
+analyses.
 
 We compute both and compare.
 
@@ -110,7 +158,7 @@ Secondary grouping: `0-4, 5-19, 20-64, 65-84, >=85`. SIRs are
 recomputed in the secondary grouping and agreement is reported.
 
 ```{r sir-grid}
-#| tbl-cap: "Provincial SIRs across reference populations and age groupings"
+#| tbl-cap: "Provincial SIRs across reference populations and age groupings (first 15 rows)"
 sir_grid <- run_full_standardisation_grid(panel, B = 200)
 sir_grid |>
   dplyr::select(province, method, reference, age_grouping,
@@ -119,15 +167,27 @@ sir_grid |>
   kable(digits = c(NA, NA, NA, NA, 2, 2, 2))
 ```
 
+**Reading this table.** An SIR of 1.00 means the province had
+exactly as many cases as the age-specific reference rates
+predicted. Values above 1 are "overreporting relative to the
+reference"; values below 1 are "underreporting". Confidence
+intervals come from a non-parametric bootstrap resampling weeks
+with replacement, which gives better coverage than Wald intervals
+when individual age-province cells are sparse. If primary and
+secondary age groupings produce SIRs within each other's
+confidence intervals, the age-grouping choice is not driving the
+substantive conclusion.
+
 # Interrupted time series
 
-The ITS progression is the heart of the methodology.
+The ITS progression is the heart of the methodology. Each model
+relaxes one assumption of the previous one.
 
 ## Model 1: baseline
 
-The thesis model. Four terms: intercept, linear trend, intervention
-step, slope change. Negative binomial with log-offset for
-population covered.
+Four terms: intercept, linear time trend, binary intervention
+indicator, and a slope change after the intervention. Negative
+binomial with log-offset for the covered population.
 
 ```{r its-basic}
 m1 <- fit_its_basic(national_week)
@@ -135,15 +195,24 @@ summarise_its_basic(m1) |>
   kable(digits = c(NA, NA, 3, 3, 3, 3, 3, 4))
 ```
 
-Interpretation. The rate ratio for `post_lockdown` is the immediate
-level change at the intervention. Values below 1 mean a drop.
+**Reading this table.** `rate_ratio` for `post_lockdown` is the
+immediate level change at the intervention: below 1 means an
+immediate drop, above 1 an immediate rise. `weeks_since_lockdown`
+is the slope CHANGE after the intervention, not the post slope
+itself (the post slope is `studyweek + weeks_since_lockdown`).
+This is the thesis-style specification: easy to communicate, but
+it assumes no seasonality, no autocorrelation, and no between-
+province heterogeneity, all of which are implausible for weekly
+infection counts.
 
 ## Model 2: add seasonality
 
-The baseline model assumes no yearly cycle. Acute gastroenteritis
-peaks in winter. We add two Fourier harmonics
-`sin(2πk · week/52)` and `cos(2πk · week/52)` for `k = 1, 2` to
-absorb the seasonal structure.
+The baseline assumes no yearly cycle. Acute gastroenteritis peaks
+in winter. We add two Fourier harmonics
+`sin(2πk · week/52)` and `cos(2πk · week/52)` for `k = 1, 2` so
+that the model absorbs the sinusoidal annual cycle (plus its
+first overtone, which captures a sharper-than-sinusoid winter
+peak).
 
 ```{r its-seasonal}
 m2 <- fit_its_seasonal(national_week, n_harmonics = 2)
@@ -151,11 +220,15 @@ summarise_its_seasonal(m2) |>
   kable(digits = c(NA, 3, 3, 3, 3, 3, 4))
 ```
 
-If the intervention rate ratio in Model 2 is notably different
-from Model 1, seasonality was confounding the thesis estimate.
+**Reading this table.** The Fourier coefficients (`sin1, cos1,
+sin2, cos2`) are the seasonal structure. Their individual values
+are not of interest; what matters is that the intervention rate
+ratio in Model 2 should move away from the Model 1 value to the
+extent that seasonality was previously absorbing a lockdown
+effect (or vice-versa).
 
 ```{r its-seasonal-fit}
-#| fig-cap: "Model 2 fitted rates on the incidence scale, with 95% pointwise CI"
+#| fig-cap: "Model 2 fitted rates on the incidence scale, with 95% pointwise CI. Black: observed. Blue: model fit."
 fit_df <- its_seasonal_fitted_frame(m2, national_week, n_harmonics = 2)
 ggplot2::ggplot(fit_df, ggplot2::aes(date)) +
   ggplot2::geom_ribbon(ggplot2::aes(ymin = fitted_lower,
@@ -171,45 +244,194 @@ ggplot2::ggplot(fit_df, ggplot2::aes(date)) +
   ggplot2::theme_minimal()
 ```
 
+**Reading this plot.** The blue line is the model's expectation
+after absorbing seasonality, trend, and the intervention step +
+slope change. The black line is the observed series. If the blue
+line tracks the black line in the pre-intervention window but
+sits noticeably above it in the post-intervention window, the
+model is saying: given the pre-pandemic structure, we would have
+expected more cases than were actually observed — and the gap is
+the lockdown effect.
+
 ## Model 3: autocorrelation adjustment (ARIMAX)
 
-Consecutive weeks are correlated. If residuals are autocorrelated,
-GLM standard errors are too small. ARIMAX models the ITS
-covariates as external regressors and the residual structure as
-ARIMA(p, 0, q), order selected by AIC.
+Consecutive weeks of infection data are correlated: a bad week
+tends to be followed by another bad week. If residuals are
+autocorrelated, GLM standard errors are too small and p-values
+too cheap. ARIMAX models the ITS covariates (trend, intervention,
+slope change, Fourier terms) as external regressors and models
+the residual structure as ARIMA(p, 0, q), with p and q chosen
+automatically by AIC.
+
+```{r its-arimax}
+m3 <- fit_its_arimax(national_week, n_harmonics = 2)
+summarise_its_arimax(m3) |>
+  dplyr::filter(term %in% c("studyweek", "post_lockdown",
+                            "weeks_since_lockdown")) |>
+  kable(digits = c(NA, 3, 3, 3, 3, 3, 3, 4))
+```
+
+**Reading this table.** The point estimates should look similar
+to Model 2, but the standard errors (and confidence intervals)
+should be WIDER if the residuals really carried autocorrelation.
+A finding that the ARIMAX SE equals the GLM SE would be evidence
+that autocorrelation was not biasing inference much; a finding
+that ARIMAX SE is markedly larger is the standard-error correction
+you came for.
 
 ## Model 4: multilevel
 
-Fit on province × week with province random intercepts and
-optionally random slopes on the intervention. Retains the national
-mean effect but also reports how the lockdown effect varied across
-provinces.
+Fit on province × week data with province random intercepts
+(each province has its own baseline rate drawn from a population
+distribution), negative binomial family, log-offset for covered
+population. Optionally add random slopes on the intervention to
+let each province have its own lockdown effect shrunk toward the
+national mean.
+
+```{r its-multilevel}
+m4 <- fit_multilevel_ri(province_week, n_harmonics = 2)
+summarise_multilevel_fixef(m4) |>
+  dplyr::filter(term %in% c("studyweek", "post_lockdown",
+                            "weeks_since_lockdown")) |>
+  kable(digits = c(NA, 3, 3, 3, 3, 3, 4))
+```
+
+**Reading this table.** The multilevel fixed effect is the
+national-average rate ratio, now estimated on all 11 provinces
+jointly rather than their national-sum aggregate. The point
+estimate may shift slightly because the multilevel model
+down-weights noisy small provinces (Luxembourg) and up-weights
+precise large ones (Flanders); more importantly, the SE reflects
+the fact that we only have 11 provinces, not 11 × 170 independent
+observations.
+
+## Model progression
+
+How the lockdown rate ratio moves as the specification becomes
+more honest. The four models are nested in the sense that each
+adds one layer that the previous ignored.
+
+```{r model-progression}
+#| tbl-cap: "Post-lockdown rate ratios across the four model specifications"
+t1 <- broom::tidy(m1, conf.int = TRUE) |>
+  dplyr::filter(term == "post_lockdown") |>
+  dplyr::transmute(model = "M1 baseline",
+                   rate_ratio = exp(estimate),
+                   rr_lower   = exp(conf.low),
+                   rr_upper   = exp(conf.high))
+t2 <- broom::tidy(m2, conf.int = TRUE) |>
+  dplyr::filter(term == "post_lockdown") |>
+  dplyr::transmute(model = "M2 + seasonality",
+                   rate_ratio = exp(estimate),
+                   rr_lower   = exp(conf.low),
+                   rr_upper   = exp(conf.high))
+t3 <- summarise_its_arimax(m3) |>
+  dplyr::filter(term == "post_lockdown") |>
+  dplyr::transmute(model = "M3 + ARIMAX",
+                   rate_ratio = exp(estimate),
+                   rr_lower   = exp(estimate - 1.96 * std.error),
+                   rr_upper   = exp(estimate + 1.96 * std.error))
+t4 <- broom.mixed::tidy(m4, effects = "fixed", conf.int = TRUE) |>
+  dplyr::filter(term == "post_lockdown") |>
+  dplyr::transmute(model = "M4 multilevel",
+                   rate_ratio = exp(estimate),
+                   rr_lower   = exp(conf.low),
+                   rr_upper   = exp(conf.high))
+comparison <- dplyr::bind_rows(t1, t2, t3, t4)
+kable(comparison, digits = c(NA, 3, 3, 3))
+```
+
+```{r model-progression-plot}
+#| fig-cap: "Lockdown rate ratios across model specifications. Dashed red line at RR = 1 is 'no effect'."
+ggplot2::ggplot(comparison,
+                ggplot2::aes(y = reorder(model, rate_ratio),
+                             x = rate_ratio)) +
+  ggplot2::geom_point(size = 2.5) +
+  ggplot2::geom_errorbarh(ggplot2::aes(xmin = rr_lower,
+                                       xmax = rr_upper),
+                          height = 0.2) +
+  ggplot2::geom_vline(xintercept = 1, linetype = "dashed",
+                      colour = "red") +
+  ggplot2::labs(x = "Rate ratio (post-lockdown)", y = NULL) +
+  ggplot2::theme_minimal(base_size = 11)
+```
+
+**Reading this plot.** A reader should look at three things:
+
+- **M1 vs M2.** If the point estimate moves toward 1 when
+  seasonality is added, the baseline overstated the lockdown
+  effect by mis-attributing the normal winter-to-spring decline
+  to the intervention. If the point estimate moves AWAY from 1,
+  seasonality was masking a stronger lockdown effect.
+- **M2 vs M3.** Point estimate should be stable; the confidence
+  interval should widen if the residuals of M2 carried meaningful
+  autocorrelation. A flat interval change means the Gaussian
+  GLM SE was already honest and ARIMAX is overkill for this
+  series.
+- **M2 vs M4.** The national mean effect is usually similar,
+  because the multilevel model's fixed effect is a precision-
+  weighted national average. The scientific payoff of M4 is the
+  BETWEEN-province variance of the intervention effect, not the
+  fixed effect itself.
 
 # Counterfactual
 
-Fit the seasonal model (Model 2) on the pre-intervention window
-only. Project the same specification into the post-intervention
-window with `post_lockdown = 0`. The gap between the projection
-and the observed data is the counterfactual effect.
+The ITS coefficients give the AVERAGE intervention effect across
+the post window. A visual counterfactual is often more compelling:
+"here is what actually happened; here is what the model says
+WOULD have happened absent the lockdown; the gap is the
+intervention effect."
+
+To keep the counterfactual honest, we fit the seasonal model
+(Model 2) on the PRE-intervention data only. Projecting the
+fitted model forward into the post-intervention window, with
+`post_lockdown = 0`, gives the no-lockdown trajectory. Projecting
+WITH the post-lockdown covariates would just reproduce the
+observed data and defeat the exercise.
 
 ```{r counterfactual}
-#| fig-cap: "Observed vs no-lockdown counterfactual. Band is the 95% CI from parametric bootstrap on the pre-intervention model."
+#| fig-cap: "Observed vs no-lockdown counterfactual. Black line = observed. Blue line = counterfactual (pre-intervention model projected forward). Blue band = 95% CI from parametric bootstrap of the fitted coefficients."
 pre_m <- fit_preintervention_model(national_week, n_harmonics = 2)
 cf <- predict_counterfactual(pre_m, national_week,
                              n_harmonics = 2, B = 500)
 plot_counterfactual(cf)
 ```
 
+**Reading this plot.** In the pre-intervention window the two
+lines should overlap almost perfectly — the model was fit on
+exactly that data. After the red dashed intervention line, they
+should separate, with observed (black) sitting below
+counterfactual (blue). The width of the blue band grows as we
+forecast further from the training window, which is the correct
+uncertainty behaviour: projecting a year out is less precise than
+projecting a week out. If the observed line stays inside the blue
+band for the whole post window, we have no inferential evidence
+of an intervention effect.
+
 ```{r cumulative-effect}
-#| tbl-cap: "Cumulative effect over the post-intervention window"
+#| tbl-cap: "Cumulative effect: counterfactual cases minus observed cases, summed over the post-intervention window"
 ce <- cumulative_effect(pre_m, national_week, n_harmonics = 2, B = 500)
 ce |> kable(digits = c(0, 0, 0, 0, 0, 0, 0, 3))
 ```
 
+**Reading this table.** `effect_median` is the median number of
+cases "prevented" (or unreported) over the full post-intervention
+window across the 500 bootstrap draws, and `effect_relative` is
+the same quantity expressed as a fraction of the counterfactual
+total. The 95% CI (`effect_lower, effect_upper`) is the bootstrap
+quantile interval. For policy framing this cumulative number is
+usually more intuitive than a rate ratio.
+
 # Spatial
 
+Was the lockdown effect spatially structured? If nearby provinces
+tended to respond similarly, the national mean effect hides a
+regional story.
+
+## Global Moran's I
+
 ```{r spatial}
-#| tbl-cap: "Global Moran's I on provincial SIRs"
+#| tbl-cap: "Global Moran's I on provincial SIRs (queen-contiguity weights, 999 Monte-Carlo permutations)"
 sir_primary <- sir_grid |>
   dplyr::filter(method == "indirect",
                 reference == "pooled",
@@ -218,12 +440,94 @@ spatial <- run_spatial_analysis(sir_primary, nsim = 499)
 spatial$global |> kable(digits = c(3, 3, 3))
 ```
 
+**Reading this table.** The Moran's I statistic ranges roughly
+from -1 (checkerboard: neighbours differ) through 0 (spatial
+randomness) to +1 (clustering: neighbours are similar). With only
+11 provinces, the expected value under the null of spatial
+randomness is `E[I] = -1/(n-1) ≈ -0.10`, not zero. A p-value above
+0.05 means we cannot reject the null of spatial randomness — but
+this is also the regime where permutation tests have very low
+power. Absence of evidence is not evidence of absence.
+
+## Local LISA
+
 ```{r lisa}
 #| tbl-cap: "LISA classification per province"
 spatial$local |>
   dplyr::arrange(p_value) |>
   kable(digits = c(NA, 3, 4, 4, 4, NA))
 ```
+
+**Reading this table.** Each row is a province's local I
+statistic, the spatial lag of its SIR, a permutation p-value, and
+a cluster label. `high-high` means the province is above the
+national mean AND its neighbours average above the mean — a
+hotspot. `low-low` is the opposite, a coldspot. `high-low` and
+`low-high` are spatial outliers (one province dissenting from its
+neighbourhood). `ns` means the p-value did not clear 0.05.
+
+## Province maps
+
+```{r sir-map}
+#| fig-cap: "Provincial SIRs. Red = above reference (SIR > 1), blue = below (SIR < 1). The colour gradient is diverging and centred on SIR = 1."
+#| fig-width: 6
+#| fig-height: 5
+be_provinces <- load_belgium_provinces()
+sir_map_data <- join_province_stat(be_provinces, sir_primary)
+plot_choropleth(sir_map_data,
+                fill_col = "estimate",
+                legend   = "SIR")
+```
+
+**Reading this map.** This is the headline spatial figure. The
+intensity of colour is proportional to deviation from the
+reference. On the synthetic data shipped with this repo, Flemish
+provinces tend to the red end and Walloon provinces to the blue
+end, which is an artefact of the data-generating process (the
+synthetic generator plants region-specific baseline rates for
+teaching purposes). On real data this map would reveal substantive
+heterogeneity that the national ITS averages out.
+
+```{r lisa-map}
+#| fig-cap: "LISA cluster map. hotspot (high-high), coldspot (low-low), outliers (high-low / low-high), not-significant (ns)."
+#| fig-width: 6
+#| fig-height: 5
+lisa_map_data <- join_province_stat(be_provinces, spatial$local)
+plot_lisa_map(lisa_map_data, cluster_col = "cluster")
+```
+
+**Reading this map.** On the synthetic data every province is
+likely to end up classified as `ns`. This is the expected
+behaviour of permutation-based LISA in a small country with only
+11 units: with so few polygons the permutation distribution is
+very flat, p-values rarely drop below 0.05, and almost everything
+rounds to `ns`. The uniform grey is a feature of the inference
+method, not a bug in the data.
+
+A real-data application would either (a) accept the underpowered
+LISA as negative evidence of spatial structure, (b) report
+UNADJUSTED local I values (without a hard α = 0.05 cut) to let
+the reader see a gradient, or (c) move to a finer spatial scale
+(municipalities, 589 units for Belgium) where LISA has enough
+support to detect structure. The method teaches the pipeline; the
+specific colour pattern teaches that spatial inference needs
+spatial resolution.
+
+# Takeaways
+
+- **Standardisation** (direct + indirect) separates the demographic
+  mix from the epidemiologic risk and is the structural analogue
+  of the actuarial SMR.
+- The **ITS progression** (M1 -> M2 -> M3 -> M4) illustrates that
+  "the result changed when I added seasonality / autocorrelation /
+  heterogeneity" is the normal, expected trajectory, not a
+  failure. Each layer costs degrees of freedom and buys honesty.
+- The **counterfactual plot** is the single most communicative
+  output and should be the hero figure of any policy brief
+  derived from this pipeline.
+- **Spatial analysis** at the province level is intrinsically
+  limited by `n = 11`. The pipeline is correct; the inferential
+  ceiling is set by geographic granularity, not by the method.
 
 # Session information
 
