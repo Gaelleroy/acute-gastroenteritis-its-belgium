@@ -36,8 +36,7 @@ each province's age structure to compute an expected count. The SIR
 is the ratio of observed to expected counts. We compute it against
 three reference populations:
 
-1. Internal pooled 2019 to 2022 rates (primary; replicates the thesis
-   framework).
+1. Internal pooled 2019 to 2022 rates.
 2. 2019 rates only (pre-pandemic baseline; interprets SIRs as
    deviations from the pre-pandemic experience).
 3. European Standard Population 2013, aggregated to our age groups
