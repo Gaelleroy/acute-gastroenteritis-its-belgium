@@ -48,7 +48,7 @@ intervals when some age-province cells have small counts.
 
 ### Sensitivity to age-group choice
 
-The thesis age bands are preserved as primary. A secondary grouping
+we have the primary age bands preserved. A secondary grouping
 collapses `<1` with `1-4` and `5-14` with `15-19` to produce
 `0-4, 5-19, 20-64, 65-84, >=85`. SIRs are recomputed in the
 secondary grouping; disagreement between the two groupings is
