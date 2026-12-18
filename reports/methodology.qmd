@@ -1,0 +1,232 @@
+---
+title: "Methodology walkthrough"
+subtitle: "Age-stratified surveillance of acute gastroenteritis, Belgium 2019-2022"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: true
+    fig-width: 8
+    fig-height: 4.5
+knitr:
+  opts_chunk:
+    warning: false
+    message: false
+---
+
+```{r setup}
+#| include: false
+here::i_am("reports/methodology.qmd")
+library(dplyr)
+library(ggplot2)
+library(knitr)
+source(here::here("R/02_load_and_tidy.R"))
+source(here::here("R/03_descriptive.R"))
+source(here::here("R/04_standardisation.R"))
+source(here::here("R/05_spatial.R"))
+source(here::here("R/06_its_basic.R"))
+source(here::here("R/07_its_seasonality.R"))
+source(here::here("R/10_counterfactual.R"))
+
+panel <- load_panel()
+national_week <- collapse_to_national_week(panel)
+```
+
+# Scope
+
+This report documents the analytic pipeline for weekly
+sentinel-reported acute gastroenteritis in Belgium from the final
+quarter of 2019 through the end of 2022. The intervention of
+interest is the first national lockdown of 18 March 2020 (ISO week
+12 of 2020). All results in this document are computed on a
+synthetic panel; the real data are not redistributable.
+
+The pipeline is organised as a sequence of nested models, each
+relaxing an assumption of the previous one. This is a didactic
+choice. In practice the final report would pick one preferred
+specification; here we show every step.
+
+# Data
+
+The analytic unit is province × ISO-week × age-group, 170 weeks ×
+11 provinces × 7 age groups = `r format(nrow(panel), big.mark = ",")`
+rows.
+
+```{r data-glimpse}
+#| tbl-cap: "Weekly cases and incidence, national level"
+national_week |>
+  dplyr::select(date, cases, population, incidence_per_100k) |>
+  head(5) |>
+  kable(digits = c(NA, 0, 0, 2))
+```
+
+# Descriptive layer
+
+```{r weekly-incidence}
+#| fig-cap: "National weekly incidence per 100,000 covered. Red dashed line is the first lockdown."
+plot_weekly_incidence(panel)
+```
+
+```{r weekly-by-age}
+#| fig-cap: "Weekly incidence by age group. The signal is strongest in children under 5."
+plot_weekly_incidence_by_age(panel)
+```
+
+# Standardisation
+
+## Why standardise
+
+Provinces differ in age composition. Luxembourg has an older
+population than Antwerp. A crude incidence comparison would partly
+reflect demographic differences rather than epidemiologic risk.
+Standardisation removes the age-mix confounder.
+
+## Direct vs indirect
+
+**Direct** applies the province's own age-specific rates to a
+standard population. Result: a province-specific rate adjusted to
+a common demography. Needs enough cases per age cell to be stable.
+
+**Indirect** applies reference age-specific rates to the province's
+own age structure. Result: an SIR = observed / expected. More
+stable for small subgroups and is the standard output of
+life-insurance mortality analyses (SMR).
+
+We compute both and compare.
+
+## Three reference populations
+
+| Reference         | Description                                          | Interpretation                           |
+|-------------------|------------------------------------------------------|-------------------------------------------|
+| Internal pooled   | Age-specific rates pooled across 2019 to 2022        | Default internal comparator               |
+| Pre-pandemic 2019 | Age-specific rates from 2019 only                    | Deviation from pre-pandemic baseline      |
+| ESP 2013          | European Standard Population 2013 (direct only)      | International comparator                  |
+
+## Sensitivity: age-group choice
+
+Primary grouping: `<1, 1-4, 5-14, 15-19, 20-64, 65-84, >=85`.
+Secondary grouping: `0-4, 5-19, 20-64, 65-84, >=85`. SIRs are
+recomputed in the secondary grouping and agreement is reported.
+
+```{r sir-grid}
+#| tbl-cap: "Provincial SIRs across reference populations and age groupings"
+sir_grid <- run_full_standardisation_grid(panel, B = 200)
+sir_grid |>
+  dplyr::select(province, method, reference, age_grouping,
+                estimate, est_lower, est_upper) |>
+  head(15) |>
+  kable(digits = c(NA, NA, NA, NA, 2, 2, 2))
+```
+
+# Interrupted time series
+
+The ITS progression is the heart of the methodology.
+
+## Model 1: baseline
+
+The thesis model. Four terms: intercept, linear trend, intervention
+step, slope change. Negative binomial with log-offset for
+population covered.
+
+```{r its-basic}
+m1 <- fit_its_basic(national_week)
+summarise_its_basic(m1) |>
+  kable(digits = c(NA, NA, 3, 3, 3, 3, 3, 4))
+```
+
+Interpretation. The rate ratio for `post_lockdown` is the immediate
+level change at the intervention. Values below 1 mean a drop.
+
+## Model 2: add seasonality
+
+The baseline model assumes no yearly cycle. Acute gastroenteritis
+peaks in winter. We add two Fourier harmonics
+`sin(2πk · week/52)` and `cos(2πk · week/52)` for `k = 1, 2` to
+absorb the seasonal structure.
+
+```{r its-seasonal}
+m2 <- fit_its_seasonal(national_week, n_harmonics = 2)
+summarise_its_seasonal(m2) |>
+  kable(digits = c(NA, 3, 3, 3, 3, 3, 4))
+```
+
+If the intervention rate ratio in Model 2 is notably different
+from Model 1, seasonality was confounding the thesis estimate.
+
+```{r its-seasonal-fit}
+#| fig-cap: "Model 2 fitted rates on the incidence scale, with 95% pointwise CI"
+fit_df <- its_seasonal_fitted_frame(m2, national_week, n_harmonics = 2)
+ggplot2::ggplot(fit_df, ggplot2::aes(date)) +
+  ggplot2::geom_ribbon(ggplot2::aes(ymin = fitted_lower,
+                                    ymax = fitted_upper),
+                       alpha = 0.2, fill = "steelblue") +
+  ggplot2::geom_line(ggplot2::aes(y = fitted_rate), colour = "steelblue") +
+  ggplot2::geom_line(ggplot2::aes(y = incidence_observed),
+                     colour = "black", linewidth = 0.3) +
+  ggplot2::geom_vline(xintercept = as.numeric(as.Date("2020-03-18")),
+                      linetype = "dashed", colour = "red") +
+  ggplot2::labs(x = NULL,
+                y = "Weekly incidence per 100,000 covered") +
+  ggplot2::theme_minimal()
+```
+
+## Model 3: autocorrelation adjustment (ARIMAX)
+
+Consecutive weeks are correlated. If residuals are autocorrelated,
+GLM standard errors are too small. ARIMAX models the ITS
+covariates as external regressors and the residual structure as
+ARIMA(p, 0, q), order selected by AIC.
+
+## Model 4: multilevel
+
+Fit on province × week with province random intercepts and
+optionally random slopes on the intervention. Retains the national
+mean effect but also reports how the lockdown effect varied across
+provinces.
+
+# Counterfactual
+
+Fit the seasonal model (Model 2) on the pre-intervention window
+only. Project the same specification into the post-intervention
+window with `post_lockdown = 0`. The gap between the projection
+and the observed data is the counterfactual effect.
+
+```{r counterfactual}
+#| fig-cap: "Observed vs no-lockdown counterfactual. Band is the 95% CI from parametric bootstrap on the pre-intervention model."
+pre_m <- fit_preintervention_model(national_week, n_harmonics = 2)
+cf <- predict_counterfactual(pre_m, national_week,
+                             n_harmonics = 2, B = 500)
+plot_counterfactual(cf)
+```
+
+```{r cumulative-effect}
+#| tbl-cap: "Cumulative effect over the post-intervention window"
+ce <- cumulative_effect(pre_m, national_week, n_harmonics = 2, B = 500)
+ce |> kable(digits = c(0, 0, 0, 0, 0, 0, 0, 3))
+```
+
+# Spatial
+
+```{r spatial}
+#| tbl-cap: "Global Moran's I on provincial SIRs"
+sir_primary <- sir_grid |>
+  dplyr::filter(method == "indirect",
+                reference == "pooled",
+                age_grouping == "thesis_bands")
+spatial <- run_spatial_analysis(sir_primary, nsim = 499)
+spatial$global |> kable(digits = c(3, 3, 3))
+```
+
+```{r lisa}
+#| tbl-cap: "LISA classification per province"
+spatial$local |>
+  dplyr::arrange(p_value) |>
+  kable(digits = c(NA, 3, 4, 4, 4, NA))
+```
+
+# Session information
+
+```{r sessioninfo}
+sessionInfo()
+```

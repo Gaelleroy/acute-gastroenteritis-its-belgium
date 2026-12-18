@@ -1,0 +1,140 @@
+---
+title: "Baseline vs methodologically-upgraded ITS"
+subtitle: "How the lockdown effect estimate shifts as the model gets honest"
+format:
+  html:
+    toc: true
+    number-sections: true
+    code-fold: true
+    fig-width: 8
+    fig-height: 4.5
+knitr:
+  opts_chunk:
+    warning: false
+    message: false
+---
+
+```{r setup}
+#| include: false
+here::i_am("reports/baseline_vs_upgrade.qmd")
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(knitr)
+source(here::here("R/02_load_and_tidy.R"))
+source(here::here("R/06_its_basic.R"))
+source(here::here("R/07_its_seasonality.R"))
+source(here::here("R/08_its_arimax.R"))
+source(here::here("R/09_multilevel.R"))
+
+panel <- load_panel()
+national_week  <- collapse_to_national_week(panel)
+province_week  <- collapse_to_province_week(panel)
+```
+
+# What this document does
+
+The thesis fitted a four-term negative-binomial ITS: intercept,
+trend, intervention, slope change. Three methodological upgrades
+are added one at a time:
+
+1. **Seasonality** via Fourier terms.
+2. **Autocorrelation** via ARIMAX.
+3. **Province heterogeneity** via a multilevel model with province
+   random intercepts and slopes.
+
+For each model we report the rate ratio of `post_lockdown` and its
+95% confidence interval. If upgrades change the estimate or its
+confidence interval materially, the baseline was under-specified.
+
+# Fits
+
+```{r fits}
+m1 <- fit_its_basic(national_week)
+m2 <- fit_its_seasonal(national_week, n_harmonics = 2)
+m3 <- fit_its_arimax(national_week, n_harmonics = 2)
+m4 <- fit_multilevel_ri(province_week, n_harmonics = 2)
+```
+
+# Side-by-side table
+
+```{r side-by-side}
+extract_row <- function(label, term, est, lower, upper) {
+  tibble::tibble(
+    model = label, term = term,
+    rate_ratio = exp(est),
+    rr_lower   = exp(lower),
+    rr_upper   = exp(upper)
+  )
+}
+
+t1 <- broom::tidy(m1, conf.int = TRUE) |>
+  dplyr::filter(term == "post_lockdown") |>
+  dplyr::transmute(model = "M1 baseline", term,
+                   rate_ratio = exp(estimate),
+                   rr_lower   = exp(conf.low),
+                   rr_upper   = exp(conf.high))
+
+t2 <- broom::tidy(m2, conf.int = TRUE) |>
+  dplyr::filter(term == "post_lockdown") |>
+  dplyr::transmute(model = "M2 + seasonality", term,
+                   rate_ratio = exp(estimate),
+                   rr_lower   = exp(conf.low),
+                   rr_upper   = exp(conf.high))
+
+t3 <- summarise_its_arimax(m3) |>
+  dplyr::filter(term == "post_lockdown") |>
+  dplyr::transmute(model = "M3 + ARIMAX", term,
+                   rate_ratio = exp(estimate),
+                   rr_lower   = exp(estimate - 1.96 * std.error),
+                   rr_upper   = exp(estimate + 1.96 * std.error))
+
+t4 <- broom.mixed::tidy(m4, effects = "fixed", conf.int = TRUE) |>
+  dplyr::filter(term == "post_lockdown") |>
+  dplyr::transmute(model = "M4 multilevel", term,
+                   rate_ratio = exp(estimate),
+                   rr_lower   = exp(conf.low),
+                   rr_upper   = exp(conf.high))
+
+comparison <- dplyr::bind_rows(t1, t2, t3, t4)
+comparison |> kable(digits = c(NA, NA, 3, 3, 3))
+```
+
+# Visual comparison
+
+```{r plot-comparison}
+#| fig-cap: "Lockdown rate ratios across model specifications. Dashed line at RR = 1 is 'no effect'."
+ggplot2::ggplot(comparison,
+                ggplot2::aes(y = reorder(model, rate_ratio),
+                             x = rate_ratio)) +
+  ggplot2::geom_point(size = 2.5) +
+  ggplot2::geom_errorbarh(ggplot2::aes(xmin = rr_lower,
+                                       xmax = rr_upper),
+                          height = 0.2) +
+  ggplot2::geom_vline(xintercept = 1, linetype = "dashed",
+                      colour = "red") +
+  ggplot2::labs(x = "Rate ratio (post-lockdown)",
+                y = NULL) +
+  ggplot2::theme_minimal(base_size = 11)
+```
+
+# What to look for
+
+**Seasonality (M1 vs M2).** If the rate ratio moves toward 1, the
+thesis estimate was overstated by season confounding (the
+pre-intervention window skewed toward high-incidence winter weeks).
+
+**Autocorrelation (M2 vs M3).** The point estimate should not move
+much; the confidence interval should widen. Narrow CIs in M1/M2
+were artefactually confident.
+
+**Heterogeneity (M2 vs M4).** The national mean effect may be
+unchanged; the random-effect variance quantifies how uneven the
+response was across provinces. Province BLUPs are the quantity of
+interest here.
+
+# Session information
+
+```{r sessioninfo}
+sessionInfo()
+```

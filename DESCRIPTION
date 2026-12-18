@@ -1,0 +1,37 @@
+Package: ageSurveillanceITS
+Type: Analysis
+Title: Age-stratified Surveillance and ITS of Acute Gastroenteritis, Belgium 2019-2022
+Version: 0.1.0
+Depends: R (>= 4.2.0)
+Imports:
+    dplyr,
+    tidyr,
+    tibble,
+    purrr,
+    readr,
+    lubridate,
+    ggplot2,
+    knitr,
+    MASS,
+    broom,
+    broom.mixed,
+    forecast,
+    glmmTMB,
+    mvtnorm,
+    here,
+    testthat
+Suggests:
+    renv,
+    quarto,
+    sf,
+    spdep,
+    tmap
+Description: Analysis pipeline for an age-stratified weekly surveillance panel
+    of acute gastroenteritis in Belgium with an interrupted time-series
+    evaluation of the first COVID-19 lockdown. Includes direct and indirect
+    standardisation against three reference populations, Fourier-based
+    seasonality, ARIMAX autocorrelation adjustment, multilevel (province-random)
+    specifications, counterfactual prediction, and global/local spatial
+    autocorrelation. Ships with a synthetic panel because the real data are
+    not redistributable.
+Encoding: UTF-8

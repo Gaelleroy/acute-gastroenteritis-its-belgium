@@ -1,0 +1,30 @@
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+*.Rproj.user
+
+renv/library/
+renv/local/
+renv/cellar/
+renv/lock/
+renv/python/
+renv/staging/
+
+/.quarto/
+*_files/
+*_cache/
+
+# Real surveillance data is not redistributable. Keep it out of git.
+# Only the synthetic demonstration data is version-controlled.
+data/raw/*
+!data/raw/.gitkeep
+data/geo/*
+!data/geo/.gitkeep
+
+# Rendered figures stay local by default
+figures/*.png
+figures/*.pdf
+
+.DS_Store
+Thumbs.db

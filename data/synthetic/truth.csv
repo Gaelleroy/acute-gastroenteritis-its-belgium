@@ -1,0 +1,15 @@
+parameter,value
+baseline_rate_0,0.004
+baseline_rate_1_4,0.003
+baseline_rate_5_14,0.0012
+baseline_rate_15_19,0.0022
+baseline_rate_20_64,0.002
+baseline_rate_65_84,8e-4
+baseline_rate_85p,0.0012
+trend_per_week,-5e-4
+seasonality_amplitude_logscale,0.4
+seasonality_peak_week,3
+lockdown_multiplicative_effect,0.35
+lockdown_slope_change,0.001
+lockdown_week_study_time,25
+overdispersion_phi,10
